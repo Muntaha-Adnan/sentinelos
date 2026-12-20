@@ -1,164 +1,164 @@
-#include <iostream>   // cout, cin ke liye
-#include <vector>     // processes ki list ke liye
-#include <queue>      // Round Robin ki queue ke liye
-#include <algorithm>  // sort aur min ke liye
-using namespace std;  // std:: baar baar na likhna paray
+#include <iostream>   // cout, cin for input and output
+#include <vector>     // vector to store the list of processes
+#include <queue>      // queue for the Round Robin ready queue
+#include <algorithm>  // sort and min
+using namespace std;  // avoid writing std:: everywhere
 
-// ek process ki saari info
+// All information about one process
 struct Proc {
-    int id;       // process number (P1, P2...)
-    int at;       // arrival time (kab aaya)
-    int bt;       // burst time (kitna CPU chahiye)
-    int pr;       // priority (chhota number = zyada priority)
-    int rem;      // remaining time (Round Robin mein kaam aata hai)
-    int ct;       // completion time (kab khatam hua)
-    int wt;       // waiting time (kitni der intezar kiya)
-    int tat;      // turnaround time (aane se khatam hone tak)
-    bool done;    // khatam hua ya nahi
+    int id;       // process number (P1, P2, ...)
+    int at;       // arrival time (when it arrives)
+    int bt;       // burst time (how much CPU time it needs)
+    int pr;       // priority (smaller number = higher priority)
+    int rem;      // remaining time (used by Round Robin)
+    int ct;       // completion time (when it finishes)
+    int wt;       // waiting time (time spent waiting in the ready queue)
+    int tat;      // turnaround time (arrival to completion)
+    bool done;    // true once the process has finished
 };
 
-// Gantt chart ka ek tukra: kaunsa process kab se kab tak chala
+// One block of the Gantt chart: which process ran, and when
 struct Seg {
     int id;       // process number
-    int start;    // shuru hone ka time
-    int end;      // khatam hone ka time
+    int start;    // time the block starts
+    int end;      // time the block ends
 };
 
-// Gantt chart mein tukra jodta hai (agar wohi process lagatar chala to purane se jod deta hai)
+// Adds a block to the Gantt chart (merges with the previous block if the same process continues)
 void addSeg(vector<Seg> &g, int id, int s, int e) {
-    if (!g.empty() && g.back().id == id && g.back().end == s)  // pichla tukra wohi process hai aur wahin khatam hua
-        g.back().end = e;                                      // to usay lamba kar do
+    if (!g.empty() && g.back().id == id && g.back().end == s)  // same process continuing without a gap
+        g.back().end = e;                                      // just extend the previous block
     else
-        g.push_back({id, s, e});                               // warna naya tukra banao
+        g.push_back({id, s, e});                               // otherwise start a new block
 }
 
-// Gantt chart, table aur averages print karta hai
+// Prints the Gantt chart, the result table and the averages
 void showResult(vector<Proc> p, vector<Seg> &g) {
-    sort(p.begin(), p.end(), [](const Proc &a, const Proc &b) { return a.id < b.id; });  // id ke hisaab se sort
+    sort(p.begin(), p.end(), [](const Proc &a, const Proc &b) { return a.id < b.id; });  // sort by process id
 
-    cout << "\nGantt Chart:\n";                                // heading
-    for (auto &s : g)                                          // har tukra
-        cout << "| P" << s.id << " (" << s.start << "-" << s.end << ") ";  // P1 (0-5) jaisa print
-    cout << "|\n";                                             // aakhri line
+    cout << "\nGantt Chart:\n";                                 // heading
+    for (auto &s : g)                                           // go through every block
+        cout << "| P" << s.id << " (" << s.start << "-" << s.end << ") ";  // print like P1 (0-5)
+    cout << "|\n";                                              // closing bar
 
-    cout << "\nPID\tAT\tBT\tCT\tTAT\tWT\n";                     // table ki heading
-    double totalWt = 0, totalTat = 0;                          // averages ke liye jod
-    for (auto &x : p) {                                        // har process ki row
+    cout << "\nPID\tAT\tBT\tCT\tTAT\tWT\n";                      // table heading
+    double totalWt = 0, totalTat = 0;                           // running totals for the averages
+    for (auto &x : p) {                                         // one row per process
         cout << "P" << x.id << "\t" << x.at << "\t" << x.bt << "\t"
-             << x.ct << "\t" << x.tat << "\t" << x.wt << endl; // row print
-        totalWt += x.wt;                                       // waiting time jodo
-        totalTat += x.tat;                                     // turnaround time jodo
+             << x.ct << "\t" << x.tat << "\t" << x.wt << endl;  // print the row
+        totalWt += x.wt;                                        // add waiting time
+        totalTat += x.tat;                                      // add turnaround time
     }
-    cout << "\nAverage Waiting Time    = " << totalWt / p.size() << endl;     // average WT
-    cout << "Average Turnaround Time = " << totalTat / p.size() << endl;      // average TAT
+    cout << "\nAverage Waiting Time    = " << totalWt / p.size() << endl;   // average waiting time
+    cout << "Average Turnaround Time = " << totalTat / p.size() << endl;    // average turnaround time
 }
 
-// FCFS (mode 1), SJF (mode 2), Priority (mode 3): teeno non-preemptive hain
+// FCFS (mode 1), SJF (mode 2) and Priority (mode 3); all three are non-preemptive
 void runNonPreemptive(vector<Proc> p, int mode) {
-    int n = p.size();                      // kitne processes
-    int time = 0;                          // abhi ka time
-    int doneCount = 0;                     // kitne khatam ho chuke
+    int n = p.size();                      // number of processes
+    int time = 0;                          // current time
+    int doneCount = 0;                     // how many processes have finished
     vector<Seg> g;                         // Gantt chart
 
-    while (doneCount < n) {                // sab khatam hone tak
-        int best = -1;                     // chuna hua process (abhi koi nahi)
-        for (int i = 0; i < n; i++) {      // har process dekho
-            if (!p[i].done && p[i].at <= time) {   // jo aa chuka hai aur khatam nahi hua
-                if (best == -1) best = i;          // pehla mila to usay chuno
+    while (doneCount < n) {                // repeat until every process is finished
+        int best = -1;                     // index of the chosen process (none yet)
+        for (int i = 0; i < n; i++) {      // check every process
+            if (!p[i].done && p[i].at <= time) {   // it has arrived and is not finished
+                if (best == -1) best = i;          // first candidate found, take it
                 else {
-                    bool better = false;           // kya ye i behtar hai best se?
-                    if (mode == 1) better = p[i].at < p[best].at;      // FCFS: jo pehle aaya
-                    else if (mode == 2) better = p[i].bt < p[best].bt; // SJF: jiska burst chhota
-                    else better = p[i].pr < p[best].pr;                // Priority: jiska number chhota
-                    if (better) best = i;          // behtar mila to badal do
+                    bool better = false;           // is process i better than the current best?
+                    if (mode == 1) better = p[i].at < p[best].at;       // FCFS: earlier arrival wins
+                    else if (mode == 2) better = p[i].bt < p[best].bt;  // SJF: shorter burst wins
+                    else better = p[i].pr < p[best].pr;                 // Priority: smaller number wins
+                    if (better) best = i;          // switch to the better one
                 }
             }
         }
-        if (best == -1) {                  // koi process abhi aaya hi nahi (CPU idle)
-            int nxt = 1000000;             // bohot bara number
-            for (int i = 0; i < n; i++)    // agla arrival dhoondo
+        if (best == -1) {                  // nobody has arrived yet (CPU is idle)
+            int nxt = 1000000;             // a very large number
+            for (int i = 0; i < n; i++)    // find the next arrival time
                 if (!p[i].done) nxt = min(nxt, p[i].at);
-            time = nxt;                    // time wahan tak aage kar do
-            continue;                      // dobara chuno
+            time = nxt;                    // jump the clock forward to that time
+            continue;                      // choose again
         }
-        int start = time;                  // chalna shuru
-        time += p[best].bt;                // poora burst chalao (non-preemptive)
-        addSeg(g, p[best].id, start, time);// Gantt mein likho
+        int start = time;                  // the process starts now
+        time += p[best].bt;                // run it to completion (non-preemptive)
+        addSeg(g, p[best].id, start, time);// record it in the Gantt chart
         p[best].ct = time;                 // completion time
         p[best].tat = p[best].ct - p[best].at;   // turnaround = completion - arrival
         p[best].wt = p[best].tat - p[best].bt;   // waiting = turnaround - burst
-        p[best].done = true;               // khatam
-        doneCount++;                       // ginti barhao
+        p[best].done = true;               // mark as finished
+        doneCount++;                       // one more finished
     }
-    showResult(p, g);                      // result dikhao
+    showResult(p, g);                      // print the results
 }
 
-// Round Robin: har process ko quantum jitna time milta hai, phir line ke aakhir mein
+// Round Robin: each process gets at most one time quantum, then goes to the back of the queue
 void runRoundRobin(vector<Proc> p, int q) {
-    int n = p.size();                      // kitne processes
-    sort(p.begin(), p.end(), [](const Proc &a, const Proc &b) { return a.at < b.at; });  // arrival ke hisaab se
-    for (auto &x : p) x.rem = x.bt;        // shuru mein remaining = burst
+    int n = p.size();                      // number of processes
+    sort(p.begin(), p.end(), [](const Proc &a, const Proc &b) { return a.at < b.at; });  // sort by arrival time
+    for (auto &x : p) x.rem = x.bt;        // at the start, remaining time = burst time
 
-    queue<int> rq;                         // ready queue (process ki position store hoti hai)
-    int time = 0;                          // abhi ka time
-    int next = 0;                          // agla process jo queue mein daalna hai
-    int doneCount = 0;                     // kitne khatam hue
+    queue<int> rq;                         // ready queue (stores process positions)
+    int time = 0;                          // current time
+    int next = 0;                          // next process waiting to be added to the queue
+    int doneCount = 0;                     // how many processes have finished
     vector<Seg> g;                         // Gantt chart
 
-    while (doneCount < n) {                // sab khatam hone tak
-        while (next < n && p[next].at <= time) { rq.push(next); next++; }  // jo aa chuke wo queue mein
-        if (rq.empty()) {                  // queue khali hai (CPU idle)
-            time = p[next].at;             // agle arrival tak time aage karo
-            continue;                      // dobara try
+    while (doneCount < n) {                // repeat until every process is finished
+        while (next < n && p[next].at <= time) { rq.push(next); next++; }  // add everyone who has arrived
+        if (rq.empty()) {                  // queue is empty (CPU is idle)
+            time = p[next].at;             // jump the clock to the next arrival
+            continue;                      // try again
         }
-        int i = rq.front();                // queue ka pehla process
-        rq.pop();                          // usay nikalo
-        int run = min(q, p[i].rem);        // quantum ya bacha hua time, jo chhota ho
-        addSeg(g, p[i].id, time, time + run);  // Gantt mein likho
-        time += run;                       // time aage
-        p[i].rem -= run;                   // remaining kam
-        while (next < n && p[next].at <= time) { rq.push(next); next++; }  // chalte chalte jo naye aaye
-        if (p[i].rem > 0) rq.push(i);      // abhi kaam baaki hai to line ke aakhir mein
-        else {                             // khatam ho gaya
+        int i = rq.front();                // take the process at the front of the queue
+        rq.pop();                          // remove it from the queue
+        int run = min(q, p[i].rem);        // run for one quantum or until it finishes, whichever is smaller
+        addSeg(g, p[i].id, time, time + run);  // record it in the Gantt chart
+        time += run;                       // move the clock forward
+        p[i].rem -= run;                   // reduce the remaining time
+        while (next < n && p[next].at <= time) { rq.push(next); next++; }  // add processes that arrived meanwhile
+        if (p[i].rem > 0) rq.push(i);      // still has work left, back of the queue
+        else {                             // the process has finished
             p[i].ct = time;                // completion time
-            p[i].tat = p[i].ct - p[i].at;  // turnaround
-            p[i].wt = p[i].tat - p[i].bt;  // waiting
-            doneCount++;                   // ginti barhao
+            p[i].tat = p[i].ct - p[i].at;  // turnaround time
+            p[i].wt = p[i].tat - p[i].bt;  // waiting time
+            doneCount++;                   // one more finished
         }
     }
-    showResult(p, g);                      // result dikhao
+    showResult(p, g);                      // print the results
 }
 
-// menu se yehi function call hota hai
+// This function is called from the main menu
 void runScheduler() {
-    int n;                                 // processes ki tadaad
-    cout << "Kitne processes? ";           // user se pucho
-    cin >> n;                              // n padho
-    if (n <= 0) { cout << "Galat number\n"; return; }  // galat input par wapas
+    int n;                                 // number of processes
+    cout << "How many processes? ";        // ask the user
+    cin >> n;                              // read n
+    if (n <= 0) { cout << "Invalid number\n"; return; }  // reject bad input
 
-    vector<Proc> p(n);                     // n processes ki list
-    for (int i = 0; i < n; i++) {          // har process ki info lo
-        p[i].id = i + 1;                   // P1, P2, P3...
-        cout << "P" << p[i].id << " ke liye Arrival Burst Priority likho: ";
-        cin >> p[i].at >> p[i].bt >> p[i].pr;  // teen numbers padho
-        if (p[i].bt <= 0) { cout << "Burst 0 se bara hona chahiye\n"; return; }  // check
-        p[i].rem = p[i].bt;                // remaining = burst
-        p[i].done = false;                 // abhi khatam nahi
+    vector<Proc> p(n);                     // list of n processes
+    for (int i = 0; i < n; i++) {          // read the details of each process
+        p[i].id = i + 1;                   // P1, P2, P3, ...
+        cout << "P" << p[i].id << " - enter Arrival Burst Priority: ";
+        cin >> p[i].at >> p[i].bt >> p[i].pr;  // read the three numbers
+        if (p[i].bt <= 0) { cout << "Burst must be greater than 0\n"; return; }  // validation
+        p[i].rem = p[i].bt;                // remaining time = burst time
+        p[i].done = false;                 // not finished yet
     }
 
-    int algo;                              // kaunsa algorithm
+    int algo;                              // which algorithm to run
     cout << "1. FCFS\n2. SJF\n3. Priority\n4. Round Robin\nChoice: ";
-    cin >> algo;                           // choice padho
+    cin >> algo;                           // read the choice
 
     if (algo >= 1 && algo <= 3) {
         runNonPreemptive(p, algo);         // FCFS / SJF / Priority
     } else if (algo == 4) {
         int q;                             // time quantum
-        cout << "Time quantum likho: ";    // user se pucho
-        cin >> q;                          // quantum padho
-        if (q <= 0) { cout << "Quantum 0 se bara hona chahiye\n"; return; }  // check
-        runRoundRobin(p, q);               // Round Robin chalao
+        cout << "Enter time quantum: ";    // ask the user
+        cin >> q;                          // read the quantum
+        if (q <= 0) { cout << "Quantum must be greater than 0\n"; return; }  // validation
+        runRoundRobin(p, q);               // run Round Robin
     } else {
-        cout << "Galat choice\n";          // galat number
+        cout << "Invalid choice\n";        // wrong number
     }
 }
