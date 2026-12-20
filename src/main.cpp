@@ -9,7 +9,8 @@
 #include <sys/wait.h>      // waitpid (khatam hue process saaf karne ke liye)
 #include <sys/resource.h>  // setpriority
 #include <sys/statvfs.h>   // disk ki info
-using namespace std;       // std:: baar baar na likhna paray
+using namespace std;    
+void runScheduler();   // scheduler.cpp mein likha hai  // std:: baar baar na likhna paray
 
 // ---------- Phase 3: System Monitor ----------
 
@@ -136,7 +137,8 @@ int main() {
         cout << "2. List Processes\n";               // Phase 4
         cout << "3. Start Process\n";                // Phase 4
         cout << "4. Kill Process\n";                 // Phase 4
-        cout << "5. Change Priority\n";              // Phase 4
+        cout << "5. Change Priority\n";   
+                cout << "6. CPU Scheduler\n";                // Phase 5 // Phase 4
         cout << "0. Exit\n";                         // band karo
         cout << "Choice: ";                          // input maango
         cin >> choice;                               // choice padho
@@ -146,6 +148,7 @@ int main() {
             case 3: startProcess(); break;
             case 4: killProcess(); break;
             case 5: changePriority(); break;
+                        case 6: runScheduler(); break;
             case 0: cout << "Bye!\n"; break;
             default: cout << "Galat choice\n";       // galat number
         }
