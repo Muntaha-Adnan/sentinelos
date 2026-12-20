@@ -1,0 +1,28 @@
+#!/bin/bash
+# maintenance.sh - runs backup, cleanup and a system health check, and writes a log
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"       # folder where this script lives
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"            # project folder
+LOG_DIR="$PROJECT_DIR/logs"                       # log folder
+LOG_FILE="$LOG_DIR/maintenance.log"               # log file for this script
+mkdir -p "$LOG_DIR"                               # create the log folder if needed
+
+# function: print a message with a timestamp and also save it in the log file
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+log "===== Maintenance started ====="
+
+log "Step 1: Backup"
+bash "$SCRIPT_DIR/backup.sh" | tee -a "$LOG_FILE"       # run the backup script
+
+log "Step 2: Cleanup"
+bash "$SCRIPT_DIR/cleanup.sh" | tee -a "$LOG_FILE"      # run the cleanup script
+
+log "Step 3: System health"
+log "Disk: $(df -h / | awk 'NR==2 {print $5 " used, " $4 " free"}')"             # disk usage of /
+log "Memory: $(free -m | awk 'NR==2 {print $3 " MB used of " $2 " MB"}')"        # RAM usage
+log "Load average: $(cut -d' ' -f1-3 /proc/loadavg)"                             # CPU load (1, 5, 15 min)
+
+log "===== Maintenance finished ====="
