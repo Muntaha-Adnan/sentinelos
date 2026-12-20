@@ -12,7 +12,9 @@
 using namespace std;    
 void runScheduler();  
 void runConcurrency(); 
-void runIPC();   // written in ipc.cpp// written in concurrency.cpp// scheduler.cpp mein likha hai  // std:: baar baar na likhna paray
+void runIPC(); 
+void runResourceManager();   // written in resource.cpp
+void runSecurity();          // written in security.cpp// written in ipc.cpp// written in concurrency.cpp// scheduler.cpp mein likha hai  // std:: baar baar na likhna paray
 
 // ---------- Phase 3: System Monitor ----------
 
@@ -142,7 +144,9 @@ int main() {
         cout << "5. Change Priority\n";   
                 cout << "6. CPU Scheduler\n";  
                 cout << "7. Concurrency Demo\n";
-                cout << "8. IPC Demo\n";// Phase 5 // Phase 4
+                cout << "8. IPC Demo\n";
+                cout << "9. Resource Manager\n";
+        cout << "10. Security and Audit\n";// Phase 5 // Phase 4
         cout << "0. Exit\n";                         // band karo
         cout << "Choice: ";                          // input maango
         cin >> choice;                               // choice padho
@@ -155,6 +159,8 @@ int main() {
                         case 6: runScheduler(); break;
                         case 7: runConcurrency(); break;
                         case 8: runIPC(); break;
+                        case 9: runResourceManager(); break;
+            case 10: runSecurity(); break;
             case 0: cout << "Bye!\n"; break;
             
             default: cout << "Galat choice\n";       // galat number
