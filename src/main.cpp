@@ -11,7 +11,8 @@
 #include <sys/statvfs.h>   // disk ki info
 using namespace std;    
 void runScheduler();  
-void runConcurrency();   // written in concurrency.cpp// scheduler.cpp mein likha hai  // std:: baar baar na likhna paray
+void runConcurrency(); 
+void runIPC();   // written in ipc.cpp// written in concurrency.cpp// scheduler.cpp mein likha hai  // std:: baar baar na likhna paray
 
 // ---------- Phase 3: System Monitor ----------
 
@@ -140,7 +141,8 @@ int main() {
         cout << "4. Kill Process\n";                 // Phase 4
         cout << "5. Change Priority\n";   
                 cout << "6. CPU Scheduler\n";  
-                cout << "7. Concurrency Demo\n";// Phase 5 // Phase 4
+                cout << "7. Concurrency Demo\n";
+                cout << "8. IPC Demo\n";// Phase 5 // Phase 4
         cout << "0. Exit\n";                         // band karo
         cout << "Choice: ";                          // input maango
         cin >> choice;                               // choice padho
@@ -152,6 +154,7 @@ int main() {
             case 5: changePriority(); break;
                         case 6: runScheduler(); break;
                         case 7: runConcurrency(); break;
+                        case 8: runIPC(); break;
             case 0: cout << "Bye!\n"; break;
             
             default: cout << "Galat choice\n";       // galat number
